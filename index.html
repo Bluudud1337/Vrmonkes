@@ -918,6 +918,8 @@
       shadowTorso.castShadow = shadowHead.castShadow = true;
       gorillaAvatar.add(shadowTorso, shadowHead);
 
+      let importedAvatarReady = false;
+
       function updateAvatarAppearance() {
         furMat.color.setHex(furPalette[avatarState.furIndex].hex);
         if (importedAvatarReady) {
@@ -986,8 +988,6 @@
       importedAvatarRoot.name = 'ImportedLethalApeAvatar';
       importedAvatarRoot.visible = false;
       gorillaAvatar.add(importedAvatarRoot);
-      let importedAvatarReady = false;
-
       function hideProceduralBodyForImportedModel() {
         torsoGroup.visible = false;
         headGroup.visible = false;
