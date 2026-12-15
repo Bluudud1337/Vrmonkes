@@ -1026,6 +1026,9 @@
               }
             });
 
+            // This Sketchfab export is X-up: its longest dimension is local X,
+            // not Y. Rotate X into the game's Y-up axis before measuring it.
+            importedAvatarRoot.rotation.z = Math.PI / 2;
             importedAvatarRoot.add(model);
             importedAvatarRoot.updateMatrixWorld(true);
 
@@ -1036,6 +1039,8 @@
             bounds.getCenter(center);
 
             if (Number.isFinite(size.y) && size.y > 0.001) {
+              // Fit the character to the existing 1.55 m avatar height and put
+              // its feet on the avatar origin instead of above the player's head.
               const scale = 1.55 / size.y;
               importedAvatarRoot.scale.setScalar(scale);
               importedAvatarRoot.position.set(
