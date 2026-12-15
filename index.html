@@ -491,415 +491,293 @@
       scene.add(lampFixture);
 
       // =========================================================================
-      // 5. COHESIVE BLOCKY LOBBY (STUMP INTERIOR + FOREST COURTYARD + MIRROR + PC)
+      // 5. GILLA RESEARCH COMPLEX — COMPLETE INDOOR MAP
       // =========================================================================
-      // Stump Wooden Floor (X: -8 to 8, Z: 0 to 12)
-      addBlock(16, 1.0, 12, 0, -0.5, 6.0, matWood, 'wood', false, true);
-      // Stump Canopy Roof
-      addBlock(16, 1.0, 12, 0, 6.6, 6.0, matBark, 'wood');
+      // One connected underground facility. There is no outdoor forest section.
+      scene.background.setHex(0x080d14);
+      scene.fog.color.setHex(0x080d14);
+      scene.fog.density = 0.018;
+      hemi.color.setHex(0x9db8ca);
+      hemi.groundColor.setHex(0x101820);
+      hemi.intensity = 0.52;
+      sun.color.setHex(0xc8d8e5);
+      sun.intensity = 0.28;
+      sun.position.set(-8, 18, 12);
 
-      // Stump Side & Back Walls
-      addBlock(1.0, 7.0, 12, -8.5, 3.1, 6.0, matBark, 'wood'); // Left wall
-      addBlock(1.0, 7.0, 12, 8.5, 3.1, 6.0, matBark, 'wood');  // Right wall
-      addBlock(18.0, 7.0, 1.0, 0, 3.1, 12.5, matBark, 'wood'); // Back wall (Mirror wall)
+      const labWall = new THREE.MeshStandardMaterial({color:0x303b45,roughness:0.82});
+      const labFloor = new THREE.MeshStandardMaterial({map:textures.concrete,color:0x68737c,roughness:0.9});
+      const labCeiling = new THREE.MeshStandardMaterial({color:0x202a33,roughness:0.9});
+      const labTrim = new THREE.MeshStandardMaterial({color:0x111a22,metalness:0.72,roughness:0.42});
+      const labWhite = new THREE.MeshStandardMaterial({color:0xb8c4cc,roughness:0.62,metalness:0.25});
+      const labGlass = new THREE.MeshStandardMaterial({color:0x1b5262,emissive:0x0a2d3b,emissiveIntensity:0.42,transparent:true,opacity:0.72,metalness:0.45,roughness:0.18});
+      const labYellow = new THREE.MeshStandardMaterial({color:0xe5a52b,emissive:0x4a2a06,emissiveIntensity:0.18,roughness:0.65});
+      const labScreen = new THREE.MeshBasicMaterial({color:0x4dd7ee});
+      const labRed = new THREE.MeshBasicMaterial({color:0xd53b36});
+      const labGreen = new THREE.MeshBasicMaterial({color:0x55d68b});
+      const labLights = [];
 
-      // Front Stump Opening into Forest Clearing (Z = 0, doorway X: -3.2 to 3.2)
-      addBlock(5.3, 7.0, 1.0, -5.85, 3.1, 0, matBark, 'wood');
-      addBlock(5.3, 7.0, 1.0, 5.85, 3.1, 0, matBark, 'wood');
-      addBlock(6.4, 2.0, 1.0, 0, 5.6, 0, matBark, 'wood');
-
-      // Climbing Ramp & Branch Platforms inside Stump
-      addBlock(2.4, 0.4, 2.4, -5.8, 1.15, 4.5, matWood, 'wood');
-      addBlock(2.4, 0.4, 2.4, -5.8, 2.35, 2.0, matWood, 'wood');
-      addBlock(3.2, 0.4, 2.0, -3.5, 3.5, 1.2, matWood, 'wood');
-      // Wall-bounce wooden column
-      addBlock(1.2, 5.0, 1.2, -3.6, 2.5, 6.5, matBark, 'wood');
-
-      // --- OUTDOOR FOREST COURTYARD (Z: 0 to -18, X: -18 to 18) ---
-      addBlock(36, 1.0, 18, 0, -0.5, -9.0, matGrass, 'grass', false, true);
-      // Perimeter Forest Walls
-      addBlock(1.2, 9.0, 6, -18.5, 4.0, -3.0, matBark, 'wood');
-      addBlock(1.2, 9.0, 6, -18.5, 4.0, -15.0, matBark, 'wood');
-      addBlock(1.2, 9.0, 6, 18.5, 4.0, -3.0, matBark, 'wood');
-      addBlock(1.2, 9.0, 6, 18.5, 4.0, -15.0, matBark, 'wood');
-      // Close the gaps beside the stump so you can't walk off into the void
-      addBlock(10, 9.0, 1.2, -13.5, 4.0, 0.1, matBark, 'wood');
-      addBlock(10, 9.0, 1.2, 13.5, 4.0, 0.1, matBark, 'wood');
-      // North Wall with GILLA Bunker Tunnel Opening (X: -2.4 to 2.4, Z = -18)
-      addBlock(16.1, 9.0, 1.2, -10.45, 4.0, -18.0, matBark, 'wood');
-      addBlock(16.1, 9.0, 1.2, 10.45, 4.0, -18.0, matBark, 'wood');
-      addBlock(4.8, 4.2, 1.2, 0, 6.4, -18.0, matHazard, 'concrete');
-
-      // Blocky Gorilla Tag Trees & Climbable Branches in Courtyard!
-      function buildBlockyTree(tx, tz, height) {
-        addBlock(1.4, height, 1.4, tx, height * 0.5, tz, matBark, 'wood');
-        addBlock(5.2, 1.2, 5.2, tx, height + 0.5, tz, matLeaves, 'grass');
-        addBlock(3.4, 1.1, 3.4, tx, height + 1.5, tz, matLeaves, 'grass');
-        // Climbable branch
-        addBlock(2.6, 0.45, 0.85, tx + 1.6, height * 0.55, tz, matBark, 'wood');
+      function labBox(w,h,d,x,y,z,mat=labWall,surface='concrete',solid=true) {
+        const mesh=addBlock(w,h,d,x,y,z,mat,surface,true,true);
+        mesh.userData.labProp=true;
+        return mesh;
       }
-      buildBlockyTree(-10.5, -6.5, 6.5);
-      buildBlockyTree(10.5, -7.5, 7.0);
-      buildBlockyTree(-11.5, -13.5, 7.5);
-      buildBlockyTree(11.5, -14.0, 6.5);
-
-      // Stepping logs & parkour platforms in clearing
-      addBlock(2.6, 0.9, 2.6, -5.2, 0.45, -5.5, matWood, 'wood');
-      addBlock(2.6, 1.7, 2.6, -6.5, 0.85, -9.2, matWood, 'wood');
-      addBlock(3.2, 0.45, 2.2, -8.5, 2.4, -7.8, matWood, 'wood');
-
-      // --- REAL-TIME MIRROR ON BACK STUMP WALL (Z = 11.92) ---
-      const mirrorRT = new THREE.WebGLRenderTarget(1024, 720, {
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-        format: THREE.RGBAFormat
-      });
-      const mirrorCamera = new THREE.PerspectiveCamera(62, 1.38, 0.1, 60);
-      const mirrorW = 5.4;
-      const mirrorH = 3.8;
-      const mirrorPos = new THREE.Vector3(-1.6, 2.2, 11.92);
-
-      const mirrorMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(mirrorW, mirrorH),
-        new THREE.MeshBasicMaterial({ map: mirrorRT.texture, fog: false })
-      );
-      mirrorMesh.position.copy(mirrorPos);
-      { const uv = mirrorMesh.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); uv.needsUpdate = true; } // plane faces -Z, flip U so it reads as a true mirror
-      mirrorMesh.rotation.y = Math.PI;
-      scene.add(mirrorMesh);
-
-      // Mirror Frame
-      addBlock(mirrorW + 0.45, 0.25, 0.24, mirrorPos.x, mirrorPos.y + mirrorH * 0.5 + 0.1, 11.92, matMetal, 'concrete');
-      addBlock(mirrorW + 0.45, 0.25, 0.24, mirrorPos.x, mirrorPos.y - mirrorH * 0.5 - 0.1, 11.92, matMetal, 'concrete');
-      addBlock(0.25, mirrorH + 0.4, 0.24, mirrorPos.x - mirrorW * 0.5 - 0.1, mirrorPos.y, 11.92, matMetal, 'concrete');
-      addBlock(0.25, mirrorH + 0.4, 0.24, mirrorPos.x + mirrorW * 0.5 + 0.1, mirrorPos.y, 11.92, matMetal, 'concrete');
-
-      // --- CUSTOMIZATION PC DESK (Right Side of Stump: X = 5.5, Z = 6.2) ---
-      const deskGroup = new THREE.Group();
-      deskGroup.position.set(5.5, 0, 6.2);
-      deskGroup.rotation.y = -Math.PI / 2;
-      scene.add(deskGroup);
-
-      // Solid Tabletop & Legs with exact colliders
-      addBlock(1.5, 0.18, 3.4, 5.5, 1.02, 6.2, matWood, 'wood');
-      addBlock(1.3, 1.02, 0.22, 5.5, 0.51, 4.7, matMetal, 'concrete');
-      addBlock(1.3, 1.02, 0.22, 5.5, 0.51, 7.7, matMetal, 'concrete');
-
-      const pcTower = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.72, 0.66), matMetal);
-      pcTower.position.set(1.15, 1.47, -0.15);
-      deskGroup.add(pcTower);
-
-      const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.22), matMetal);
-      monitorStand.position.set(-0.2, 1.28, -0.25);
-      deskGroup.add(monitorStand);
-
-      const monitorBezel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.94, 0.14), matMetal);
-      monitorBezel.position.set(-0.2, 1.8, -0.25);
-      deskGroup.add(monitorBezel);
-
-      const pcCanvas = document.createElement('canvas');
-      pcCanvas.width = 512;
-      pcCanvas.height = 320;
-      const pcCtx = pcCanvas.getContext('2d');
-      const pcTexture = new THREE.CanvasTexture(pcCanvas);
-
-      const monitorScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.34, 0.82),
-        new THREE.MeshBasicMaterial({ map: pcTexture })
-      );
-      monitorScreen.position.set(-0.2, 1.8, -0.17);
-      deskGroup.add(monitorScreen);
-
-      function createDeskButton(localX, localZ, colorHex, label, onPress) {
-        const g = new THREE.Group();
-        g.position.set(localX, 1.14, localZ);
-        deskGroup.add(g);
-
-        const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.32), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-        g.add(base);
-
-        const cap = new THREE.Mesh(
-          new THREE.BoxGeometry(0.25, 0.1, 0.25),
-          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.3 })
-        );
-        cap.position.y = 0.06;
-        g.add(cap);
-
-        deskGroup.updateMatrixWorld(true);
-        const worldPos = new THREE.Vector3();
-        cap.getWorldPosition(worldPos);
-
-        interactiveButtons.push({
-          mesh: cap,
-          worldPos,
-          radius: 0.24,
-          cooldown: 0,
-          label,
-          trigger: () => {
-            cap.position.y = 0.02;
-            setTimeout(() => { cap.position.y = 0.06; }, 140);
-            sound.playSlap(1.2, 'button');
-            onPress();
-            renderPCScreen();
-          }
-        });
+      function labStrip(x,y,z,w=2.8,d=0.18,color=0xa9e8f2) {
+        const strip=new THREE.Mesh(new THREE.BoxGeometry(w,0.075,d),new THREE.MeshBasicMaterial({color}));
+        strip.position.set(x,y,z); scene.add(strip);
+        const light=new THREE.PointLight(color,0.8,11,1.7);
+        light.position.set(x,y-0.3,z); scene.add(light); labLights.push(light);
+      }
+      function labLabel(text,x,y,z,color='#b8d4df') {
+        const c=document.createElement('canvas'); c.width=512;c.height=128;
+        const g=c.getContext('2d');g.fillStyle='#101a22';g.fillRect(0,0,512,128);
+        g.strokeStyle='#526773';g.lineWidth=5;g.strokeRect(5,5,502,118);
+        g.fillStyle=color;g.font='bold 38px monospace';g.textAlign='center';g.fillText(text,256,78);
+        const tex=new THREE.CanvasTexture(c);
+        const m=new THREE.Mesh(new THREE.PlaneGeometry(3.0,0.75),new THREE.MeshBasicMaterial({map:tex}));
+        m.position.set(x,y,z);scene.add(m);return m;
       }
 
-      // --- LOOT RECYCLER IN COURTYARD (X = 5.5, Z = -2.8) ---
-      addBlock(1.8, 1.25, 1.8, 5.5, 0.625, -2.8, matHazard, 'concrete');
-      const recyclerPad = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4, 0.14, 1.4),
-        new THREE.MeshBasicMaterial({ color: 0x10b981 })
-      );
-      recyclerPad.position.set(5.5, 1.28, -2.8);
-      scene.add(recyclerPad);
-
-      // =========================================================================
-      // 6. GILLA HORROR FACILITY (Z: -18 to -56)
-      // =========================================================================
-      // The floor is split around the elevator shaft so the lift can travel below the lab.
-      addBlock(13, 1.0, 38, -2.5, -0.5, -37.0, matConcrete, 'concrete', false, true);
-      addBlock(0.5, 1.0, 38, 8.75, -0.5, -37.0, matConcrete, 'concrete', false, true);
-      addBlock(4.5, 1.0, 34, 6.25, -0.5, -35.0, matConcrete, 'concrete', false, true);
-      addBlock(18, 1.0, 38, 0, 6.8, -37.0, matConcrete, 'concrete');
-      addBlock(1.0, 7.0, 38, -9.0, 3.1, -37.0, matConcrete, 'concrete');
-      addBlock(1.0, 7.0, 38, 9.0, 3.1, -37.0, matConcrete, 'concrete');
-      addBlock(18, 7.0, 1.0, 0, 3.1, -56.0, matConcrete, 'concrete');
-
-      // Industrial Cover & Climbing Crates
-      addBlock(1.8, 6.8, 1.8, -3.6, 3.1, -26.0, matConcrete, 'concrete');
-      addBlock(1.8, 6.8, 1.8, 3.6, 3.1, -26.0, matConcrete, 'concrete');
-      addBlock(1.8, 6.8, 1.8, -3.6, 3.1, -40.0, matConcrete, 'concrete');
-      addBlock(1.8, 6.8, 1.8, 3.6, 3.1, -40.0, matConcrete, 'concrete');
-      addBlock(2.8, 1.4, 2.8, 0, 0.7, -33.0, matHazard, 'concrete');
-      addBlock(2.4, 2.2, 2.4, -5.8, 1.1, -47.0, matWood, 'wood');
-      addBlock(2.4, 3.2, 2.4, 5.8, 1.6, -49.0, matWood, 'wood');
-      addBlock(1.6, 1.6, 1.6, 3.4, 0.8, -49.0, matWood, 'wood'); // step up to the Void Crystal crate
-
-      const bunkerRed = new THREE.PointLight(0xef4444, 1.6, 18, 1.5);
-      bunkerRed.position.set(0, 5.4, -27.0);
-      scene.add(bunkerRed);
-
-      const bunkerCyan = new THREE.PointLight(0x38bdf8, 1.3, 20, 1.5);
-      bunkerCyan.position.set(0, 5.4, -45.0);
-      scene.add(bunkerCyan);
-
-      // Research-lab detailing: ceiling luminaires, service panels, observation glass,
-      // warning bands, cable trays and equipment bays. These are deliberately placed
-      // along the walls so the main locomotion routes stay open.
-      const labLightMat = new THREE.MeshBasicMaterial({ color: 0xb9f4ff });
-      const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x164e63, emissive: 0x082f49, emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.2 });
-      const labAccentMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.38 });
-      for (let i = 0; i < 5; i++) {
-        const z = -22.5 - i * 6.1;
-        const fixture = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.38), labLightMat);
-        fixture.position.set(0, 6.18, z);
-        scene.add(fixture);
-        const glow = new THREE.PointLight(0x9eeaff, 0.62, 10, 1.8);
-        glow.position.set(0, 5.85, z);
-        scene.add(glow);
-        addBlock(0.16, 5.7, 0.22, -8.35, 3.0, z, labAccentMat, 'concrete', false, true);
-        addBlock(0.16, 5.7, 0.22, 8.35, 3.0, z, labAccentMat, 'concrete', false, true);
-        addBlock(1.8, 1.4, 0.18, -8.25, 2.5, z - 1.4, labGlassMat, 'concrete', false, true);
-      }
-      // Wall-mounted research consoles and specimen cabinets.
-      for (const z of [-25.5, -38.0, -45.0]) {
-        addBlock(1.8, 1.25, 0.8, -7.25, 0.65, z, labAccentMat, 'concrete');
-        addBlock(1.65, 0.12, 0.68, -7.25, 1.34, z, matHazard, 'concrete', false, true);
-        addBlock(1.35, 1.75, 0.55, 7.25, 0.88, z - 1.2, labAccentMat, 'concrete');
-        addBlock(1.18, 1.25, 0.12, 7.25, 0.98, z - 0.88, labGlassMat, 'concrete', false, true);
-      }
-      // Ceiling pipe runs and cable trays.
-      for (const x of [-6.6, -5.9, 5.9, 6.6]) {
-        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 35, 10), matMetal);
-        pipe.rotation.x = Math.PI / 2;
-        pipe.position.set(x, 5.82, -37);
-        scene.add(pipe);
+      // Arrival / customization lobby: sealed indoor room, not a stump or forest.
+      labBox(24,1,22,0,-0.5,6,labFloor);
+      labBox(24,0.8,22,0,7.0,6,labCeiling);
+      labBox(0.8,7.5,22,-12,3.25,6,labWall);
+      labBox(0.8,7.5,22,12,3.25,6,labWall);
+      labBox(24,7.5,0.8,0,3.25,17,labWall);
+      labBox(8,7.5,0.8,-8,3.25,-5,labWall);
+      labBox(8,7.5,0.8,8,3.25,-5,labWall);
+      labBox(8,1.6,0.8,0,6.7,-5,labWall);
+      labLabel('GILLA // RESEARCH DIVISION',0,5.8,16.55);
+      labLabel('ARRIVAL  /  EQUIPMENT',0,4.6,-4.55,'#77d8e8');
+      labStrip(-6,6.48,5,4,0.28);labStrip(0,6.48,5,4,0.28);labStrip(6,6.48,5,4,0.28);
+      for(const x of [-10.8,10.8]) for(const z of [-2,5,12]) {
+        labBox(0.22,6.2,0.22,x,3.0,z,labTrim);
+        labBox(0.5,0.18,0.5,x,5.95,z,labYellow);
       }
 
-      // Loot Cores
-      [
-        { name: 'Reactor Cell', value: 50, color: 0x38bdf8, pos: new THREE.Vector3(-6.2, -8.18, -73.0) },
-        { name: 'Gold Idol', value: 75, color: 0xfacc15, pos: new THREE.Vector3(0, -6.42, -81.0) },
-        { name: 'GILLA Core', value: 60, color: 0xa855f7, pos: new THREE.Vector3(6.2, -8.18, -85.0) },
-        { name: 'Heavy Battery', value: 80, color: 0xf97316, pos: new THREE.Vector3(-5.8, -6.05, -91.0) },
-        { name: 'Void Crystal', value: 100, color: 0xf43f5e, pos: new THREE.Vector3(5.8, -5.55, -94.0) }
-      ].forEach((spec) => {
-        const mesh = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.34, 1),
-          new THREE.MeshStandardMaterial({
-            color: spec.color,
-            emissive: spec.color,
-            emissiveIntensity: 0.45,
-            roughness: 0.3
-          })
-        );
-        mesh.position.copy(spec.pos);
-        mesh.castShadow = true;
-        scene.add(mesh);
-        lootItems.push({
-          ...spec,
-          mesh,
-          homePos: spec.pos.clone(),
-          heldBy: null,
-          collected: false
-        });
-      });
-
-      // =========================================================================
-      // 6B. LOWER MINES, ELEVATOR, FLASHLIGHT DISPENSER AND INDUSTRIAL DOORS
-      // =========================================================================
-      const mineRockMat = new THREE.MeshStandardMaterial({ color: 0x3b4144, roughness: 1, flatShading: true });
-      const mineRockLightMat = new THREE.MeshStandardMaterial({ color: 0x596064, roughness: 1, flatShading: true });
-      const mineTimberMat = new THREE.MeshStandardMaterial({ color: 0x4a3325, roughness: 0.95 });
-      const mineFloorY = -8.85;
-      addBlock(30, 0.8, 45, 0, mineFloorY, -76.5, matConcrete, 'concrete', false, true);
-      addBlock(0.8, 9.4, 45, -14.6, -4.1, -76.5, mineRockMat, 'concrete');
-      addBlock(0.8, 9.4, 45, 14.6, -4.1, -76.5, mineRockMat, 'concrete');
-      addBlock(30, 9.4, 0.8, 0, -4.1, -99.0, mineRockMat, 'concrete');
-      // A stepped descent makes the change in elevation readable and climbable.
-      for (let i = 0; i < 11; i++) {
-        const y = -0.38 - i * 0.76;
-        const z = -56.0 - i * 1.08;
-        addBlock(5.0, 0.38, 1.28, 0, y, z, matConcrete, 'concrete');
+      // Main research corridor, with clear movement lanes and consistent industrial scale.
+      labBox(18,1,43,0,-0.5,-27.5,labFloor);
+      labBox(18,0.8,43,0,7.0,-27.5,labCeiling);
+      labBox(0.8,7.5,43,-9,3.25,-27.5,labWall);
+      labBox(0.8,7.5,43,9,3.25,-27.5,labWall);
+      labBox(18,7.5,0.8,0,3.25,-49,labWall);
+      // Corridor wall ribs and repeated ceiling service frames.
+      for(let i=0;i<8;i++){
+        const z=-8-i*5.4;
+        labBox(0.34,6.9,0.38,-8.42,3.0,z,labTrim);
+        labBox(0.34,6.9,0.38,8.42,3.0,z,labTrim);
+        labBox(17.1,0.24,0.28,0,6.35,z,labTrim);
+        labStrip(0,6.48,z-1.6,3.8,0.34,i%3===0?0xffd18a:0xa9e8f2);
       }
-      addBlock(0.24, 2.2, 14.0, -2.72, -3.5, -61.5, matMetal, 'concrete');
-      addBlock(0.24, 2.2, 14.0, 2.72, -3.5, -61.5, matMetal, 'concrete');
-
-      // Irregular cave surfaces and overhangs, arranged around a clear central route.
-      const addMineRock = (x, y, z, sx, sy, sz, light = false) => {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), light ? mineRockLightMat : mineRockMat);
-        rock.position.set(x, y, z);
-        rock.scale.set(sx, sy, sz);
-        rock.rotation.set(x * 0.13, z * 0.07, y * 0.11);
-        rock.castShadow = true;
-        rock.receiveShadow = true;
-        scene.add(rock);
-        return rock;
-      };
-      [
-        [-12.7,-5.9,-70,2.0,2.6,3.5],[-12.9,-3.0,-77,1.8,2.1,3.2],
-        [-12.6,-6.5,-86,2.3,2.1,4.0],[-11.9,-3.0,-94,2.8,2.4,3.1],
-        [12.8,-5.8,-72,2.0,2.7,3.4],[12.5,-3.2,-80,2.3,2.0,3.8],
-        [12.7,-6.2,-89,2.2,2.4,3.7],[11.8,-3.2,-96,2.6,2.0,3.2],
-        [-8.8,-1.35,-74,2.4,0.8,3.2],[-2.4,-1.45,-91,2.6,0.8,3.1],
-        [5.8,-1.4,-78,2.8,0.8,3.0],[9.0,-1.5,-91,2.1,0.7,3.4]
-      ].forEach((v,i)=>addMineRock(v[0],v[1],v[2],v[3],v[4],v[5],i%3===0));
-
-      // Timber braces and mine-cart rails create recognizable mining landmarks.
-      for (const z of [-72.5,-81.5,-90.5]) {
-        addBlock(0.34, 5.7, 0.34, -5.7, -5.35, z, mineTimberMat, 'wood');
-        addBlock(0.34, 5.7, 0.34, 5.7, -5.35, z, mineTimberMat, 'wood');
-        addBlock(11.7, 0.38, 0.42, 0, -2.55, z, mineTimberMat, 'wood');
-      }
-      addBlock(0.16, 0.12, 29, -1.05, -8.27, -82.0, matMetal, 'concrete', false, true);
-      addBlock(0.16, 0.12, 29, 1.05, -8.27, -82.0, matMetal, 'concrete', false, true);
-      for (let i = 0; i < 15; i++) addBlock(2.55, 0.13, 0.38, 0, -8.28, -68.5 - i * 1.85, mineTimberMat, 'wood');
-      // Mine equipment, abandoned cart and reinforced storage crates.
-      addBlock(2.4, 1.6, 1.8, -8.2, -7.95, -78.0, mineTimberMat, 'wood');
-      addBlock(2.0, 1.25, 2.0, 0, -7.95, -81.0, matHazard, 'concrete');
-      addBlock(2.4, 2.2, 2.4, -5.8, -7.75, -91.0, mineTimberMat, 'wood');
-      addBlock(2.4, 2.8, 2.4, 5.8, -7.45, -94.0, mineTimberMat, 'wood');
-      const cart = new THREE.Group();
-      const cartBody = new THREE.Mesh(new THREE.BoxGeometry(1.7,0.72,2.3), matMetal);
-      cartBody.position.y = 0.55; cart.add(cartBody);
-      for (const x of [-0.72,0.72]) for (const z of [-0.82,0.82]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.14,12), matMetal);
-        wheel.rotation.z = Math.PI/2; wheel.position.set(x,0.22,z); cart.add(wheel);
-      }
-      cart.position.set(8.0,-8.45,-87.0); scene.add(cart);
-
-      // Sliding bulkhead doors. The panels have live colliders so they really block
-      // the route while closed, then retract into the side walls when opened.
-      const slidingDoors = [];
-      function addSlidingDoor(z, label) {
-        addBlock(6.5,4.55,0.55,-5.75,2.28,z,matConcrete,'concrete');
-        addBlock(6.5,4.55,0.55,5.75,2.28,z,matConcrete,'concrete');
-        addBlock(4.7,0.32,0.62,0,4.55,z,matMetal,'concrete');
-        addBlock(0.22,4.5,0.62,-2.38,2.25,z,matMetal,'concrete');
-        addBlock(0.22,4.5,0.62,2.38,2.25,z,matMetal,'concrete');
-        const door = { open:false, panels:[] };
-        for (const side of [-1,1]) {
-          const panel = new THREE.Mesh(new THREE.BoxGeometry(2.28,4.15,0.34), matMetal);
-          panel.position.set(side*1.13,2.12,z);
-          panel.castShadow = true; panel.receiveShadow = true; scene.add(panel);
-          const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.16,0.36), matHazard);
-          stripe.position.set(0,1.55,0.19); panel.add(stripe);
-          const panelCollider = { box:new THREE.Box3().setFromObject(panel), surface:'concrete', mesh:panel };
-          colliders.push(panelCollider);
-          door.panels.push({mesh:panel, collider:panelCollider, closedX:side*1.13, openX:side*3.35});
+      // Wall-mounted conduit, vents, numbered room markers and control panels.
+      for(const side of [-1,1]){
+        const x=side*8.48;
+        const pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,39,10),labTrim);
+        pipe.rotation.x=Math.PI/2;pipe.position.set(x,5.65,-27.5);scene.add(pipe);
+        for(let i=0;i<5;i++){
+          const z=-12-i*7.1;
+          labBox(0.16,1.5,2.1,x-side*0.16,2.2,z,labTrim);
+          labBox(0.08,0.7,1.2,x-side*0.07,2.3,z,labScreen);
         }
-        slidingDoors.push(door);
-        const buttonGroup = new THREE.Group();
-        buttonGroup.position.set(-2.9,1.35,z+0.5);
-        scene.add(buttonGroup);
-        const buttonBase = new THREE.Mesh(new THREE.BoxGeometry(0.38,0.16,0.16),matMetal);
-        buttonGroup.add(buttonBase);
-        const buttonCap = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.22,0.12),new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x14532d,emissiveIntensity:0.6}));
-        buttonCap.position.z=0.13; buttonGroup.add(buttonCap);
-        const buttonPos = new THREE.Vector3(-2.9,1.48,z+0.63);
-        interactiveButtons.push({mesh:buttonCap,worldPos:buttonPos,radius:0.34,cooldown:0,wasTouched:false,label:label,trigger:()=>{
-          door.open=!door.open;
-          buttonCap.position.z=0.09;
-          setTimeout(()=>{buttonCap.position.z=0.13;},140);
-          sound.playSlap(1.1,'button');
-          document.getElementById('hud-msg').textContent=label+(door.open?' OPEN':' CLOSED');
+      }
+
+      // Connected side laboratories: containment, observation and specimen processing.
+      function buildSideRoom(side,z,label) {
+        const cx=side*14.2;
+        labBox(10,1,12,cx,-0.5,z,labFloor);
+        labBox(10,0.8,12,cx,7,z,labCeiling);
+        labBox(0.8,7.5,12,cx+side*5,3.25,z,labWall);
+        labBox(10,7.5,0.8,cx,3.25,z-6,labWall);
+        labBox(10,7.5,0.8,cx,3.25,z+6,labWall);
+        // Leave the inner wall opening connected to the main corridor.
+        labBox(0.8,7.5,12,cx-side*5,3.25,z,labWall);
+        labBox(0.9,0.4,4.2,cx-side*5,6.25,z,labTrim);
+        labBox(0.12,2.5,4.2,cx-side*5,2.9,z,labGlass);
+        labLabel(label,cx,5.65,z-5.52,'#8ce6ef');
+        labStrip(cx,6.45,z,3.2,0.3);
+        for(const zz of [z-3.7,z+3.7]){
+          labBox(2.1,2.4,1.0,cx-side*2.7,1.2,zz,labTrim);
+          labBox(1.8,1.25,0.12,cx-side*2.7,1.5,zz-0.53,labGlass);
+          labBox(0.8,0.16,0.16,cx-side*2.7,2.25,zz-0.58,labYellow);
+        }
+      }
+      buildSideRoom(-1,-17,'LAB 01 // SPECIMENS');
+      buildSideRoom(1,-32,'LAB 02 // OBSERVATION');
+      buildSideRoom(-1,-43,'LAB 03 // PROCESSING');
+
+      // Research consoles and containment cylinders with intentional placement.
+      for(const z of [-15,-20,-30,-35,-41,-45]){
+        const side=z===-30||z===-35?1:-1;
+        const x=side*13.2;
+        labBox(2.8,1.1,1.1,x,0.55,z,labTrim);
+        labBox(2.45,0.7,0.12,x,1.2,z-0.58,labGlass);
+        labBox(0.6,0.1,0.12,x-0.7,1.25,z-0.66,labGreen);
+        labBox(0.6,0.1,0.12,x+0.7,1.25,z-0.66,labRed);
+      }
+      for(const p of [[-15, -17],[-13,-20],[15,-32],[13,-35],[-15,-43]]){
+        const tank=new THREE.Group();
+        const shell=new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.72,3.1,20,1,true),labGlass);
+        shell.position.y=1.55;tank.add(shell);
+        const top=new THREE.Mesh(new THREE.CylinderGeometry(0.82,0.82,0.18,20),labTrim);top.position.y=3.12;tank.add(top);
+        const base=new THREE.Mesh(new THREE.CylinderGeometry(0.82,0.82,0.22,20),labTrim);base.position.y=0.08;tank.add(base);
+        const glow=new THREE.PointLight(0x46d6e8,0.5,5);glow.position.y=2;tank.add(glow);
+        tank.position.set(p[0],0,p[1]);scene.add(tank);
+      }
+
+      // Security checkpoint and elevator lobby at the end of the research corridor.
+      labBox(18,1,12,0,-0.5,-54.5,labFloor);
+      labBox(18,0.8,12,0,7,-54.5,labCeiling);
+      labBox(0.8,7.5,12,-9,3.25,-54.5,labWall);
+      labBox(0.8,7.5,12,9,3.25,-54.5,labWall);
+      labLabel('SECTOR D  //  LOWER LEVEL ACCESS',0,5.65,-48.55,'#ffcf79');
+      labStrip(-5,6.45,-53,3.0,0.25);labStrip(0,6.45,-53,3.0,0.25);labStrip(5,6.45,-53,3.0,0.25);
+
+      // Lower mine is still part of the same industrial complex: reinforced tunnel,
+      // extraction machinery, support arches and mine equipment, not a random cave.
+      const mineFloorY=-8.85;
+      labBox(30,1,48,0,mineFloorY,-82,labFloor);
+      labBox(0.8,8.8,48,-15,-4.3,-82,labWall);
+      labBox(0.8,8.8,48,15,-4.3,-82,labWall);
+      labBox(30,8.8,0.8,0,-4.3,-106,labWall);
+      labBox(30,0.8,48,0,-0.05,-82,labCeiling);
+      // Heavy steel ribs and overhead cable trays.
+      for(const z of [-64,-71,-78,-85,-92,-99]){
+        for(const x of [-13.8,13.8]) labBox(0.42,8.0,0.42,x,-4.35,z,labTrim);
+        labBox(27.6,0.38,0.42,0,-0.55,z,labTrim);
+        labBox(0.28,0.22,7.0,-12.8,0.1,z,labYellow);
+        labBox(0.28,0.22,7.0,12.8,0.1,z,labYellow);
+      }
+      for(const x of [-7,-6,6,7]){
+        const pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,40,10),labTrim);
+        pipe.rotation.x=Math.PI/2;pipe.position.set(x,-0.65,-82);scene.add(pipe);
+      }
+      // Ore extraction bays and machinery occupy the sides, leaving a broad travel lane.
+      for(const p of [[-10,-70],[10,-75],[-10,-87],[10,-94]]){
+        labBox(3.0,2.8,3.0,p[0],-7.45,p[1],labTrim);
+        labBox(2.4,0.18,2.4,p[0],-5.95,p[1],labYellow);
+        labBox(1.8,1.2,0.16,p[0],-7.2,p[1]-1.58,labGlass);
+      }
+      for(let i=0;i<12;i++){
+        const z=-68-i*2.7;
+        labBox(2.2,0.18,0.28,-1.2,-8.1,z,labTrim);
+        labBox(2.2,0.18,0.28,1.2,-8.1,z,labTrim);
+      }
+      // Track rails and sleepers.
+      labBox(0.16,0.14,34,-1.15,-8.2,-84,labTrim);
+      labBox(0.16,0.14,34,1.15,-8.2,-84,labTrim);
+      for(let i=0;i<18;i++)labBox(3.1,0.13,0.34,0,-8.25,-68-i*1.85,labYellow);
+      labLabel('EXTRACTION TUNNEL // AUTHORIZED PERSONNEL ONLY',0,-1.1,-63,'#ffc56b');
+      labStrip(0,-0.6,-67,3.4,0.25,0xffc56b);
+      labStrip(0,-0.6,-84,3.4,0.25,0xffc56b);
+      labStrip(0,-0.6,-101,3.4,0.25,0xff6b54);
+
+      // Loot is distributed through the lower extraction wing.
+      [
+        { name:'Reactor Cell',value:50,color:0x38bdf8,pos:new THREE.Vector3(-6.2,-8.18,-73) },
+        { name:'Gold Idol',value:75,color:0xfacc15,pos:new THREE.Vector3(0,-6.42,-81) },
+        { name:'GILLA Core',value:60,color:0xa855f7,pos:new THREE.Vector3(6.2,-8.18,-85) },
+        { name:'Heavy Battery',value:80,color:0xf97316,pos:new THREE.Vector3(-5.8,-6.05,-91) },
+        { name:'Void Crystal',value:100,color:0xf43f5e,pos:new THREE.Vector3(5.8,-5.55,-98) }
+      ].forEach(spec=>{
+        const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(0.42,1),new THREE.MeshStandardMaterial({color:spec.color,emissive:spec.color,emissiveIntensity:0.55,roughness:0.25,metalness:0.2}));
+        mesh.position.copy(spec.pos);mesh.castShadow=true;scene.add(mesh);
+        lootItems.push({...spec,mesh,homePos:spec.pos.clone(),heldBy:null,collected:false});
+      });
+
+      // Customization terminal remains available in the arrival room.
+      const deskGroup=new THREE.Group();deskGroup.position.set(5.5,0,6.2);scene.add(deskGroup);
+      labBox(2.1,0.2,3.6,5.5,1.0,6.2,labTrim);
+      labBox(1.3,1.0,0.22,5.5,0.5,4.7,labTrim);
+      labBox(1.3,1.0,0.22,5.5,0.5,7.7,labTrim);
+      const pcTower=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.72,0.66),labTrim);pcTower.position.set(6.2,1.46,6.2);scene.add(pcTower);
+      const pcCanvas=document.createElement('canvas');pcCanvas.width=512;pcCanvas.height=320;
+      const pcCtx=pcCanvas.getContext('2d');const pcTexture=new THREE.CanvasTexture(pcCanvas);
+      const monitorBezel=new THREE.Mesh(new THREE.BoxGeometry(1.48,0.94,0.14),labTrim);monitorBezel.position.set(5.5,1.8,5.95);scene.add(monitorBezel);
+      const monitorScreen=new THREE.Mesh(new THREE.PlaneGeometry(1.34,0.82),new THREE.MeshBasicMaterial({map:pcTexture}));
+      monitorScreen.position.set(5.5,1.8,6.03);scene.add(monitorScreen);
+      function createDeskButton(x,z,color,label,onPress){
+        const base=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.06,0.32),labTrim);base.position.set(x,1.14,z);scene.add(base);
+        const cap=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.1,0.25),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.3}));
+        cap.position.set(x,1.21,z);scene.add(cap);
+        const worldPos=new THREE.Vector3(x,1.21,z);
+        interactiveButtons.push({mesh:cap,worldPos,radius:0.24,cooldown:0,label,trigger:()=>{
+          cap.position.y=1.17;setTimeout(()=>{cap.position.y=1.21;},140);
+          sound.playSlap(1.2,'button');onPress();renderPCScreen();
         }});
       }
-      addSlidingDoor(-29.5,'LAB BULKHEAD');
-      addSlidingDoor(-43.5,'MINE ACCESS');
+      createDeskButton(4.85,6.55,0x3b82f6,'Fur',()=>{avatarState.furIndex=(avatarState.furIndex+1)%furPalette.length;updateAvatarAppearance();});
+      createDeskButton(5.25,6.55,0xeab308,'Hat',()=>{avatarState.hatIndex=(avatarState.hatIndex+1)%hatList.length;updateAvatarAppearance();});
+      createDeskButton(5.65,6.55,0xa855f7,'Visor',()=>{avatarState.visorIndex=(avatarState.visorIndex+1)%visorList.length;updateAvatarAppearance();});
+      createDeskButton(6.05,6.55,0x10b981,'Music',()=>{sound.musicMuted=!sound.musicMuted;updateAudioBtnText();});
 
-      // Elevator shaft is cut through the lab floor. The lift carries the player
-      // between the research level and the lower mine landing.
-      addBlock(0.34,9.0,4.35,4.0,-4.0,-54.0,matMetal,'concrete');
-      addBlock(0.34,9.0,4.35,8.5,-4.0,-54.0,matMetal,'concrete');
-      addBlock(4.5,9.0,0.34,6.25,-4.0,-56.0,matMetal,'concrete');
-      for (const x of [4.0,8.5]) {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,9.0,10),matMetal);
-        rail.position.set(x,-4.0,-54.0); scene.add(rail);
+      // Recycler remains in the lobby for quota deposits.
+      labBox(1.8,1.25,1.8,5.5,0.625,-1.2,labYellow);
+      const recyclerPad=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.14,1.4),labGreen);
+      recyclerPad.position.set(5.5,1.28,-1.2);scene.add(recyclerPad);
+
+      // Physical sliding bulkheads separate restricted sectors.
+      const slidingDoors=[];
+      function addSlidingDoor(z,label){
+        const door={open:false,panels:[]};
+        for(const side of [-1,1]){
+          const panel=new THREE.Mesh(new THREE.BoxGeometry(4.05,4.3,0.34),labTrim);
+          panel.position.set(side*2.03,2.15,z);scene.add(panel);
+          const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.16,0.36),labYellow);
+          stripe.position.set(0,1.55,0.19);panel.add(stripe);
+          const collider={box:new THREE.Box3().setFromObject(panel),surface:'concrete',mesh:panel};
+          colliders.push(collider);door.panels.push({mesh:panel,collider,closedX:side*2.03,openX:side*4.2});
+        }
+        slidingDoors.push(door);
+        addWorldButton(-7.7,1.35,z+0.65,0x22c55e,label,()=>{
+          door.open=!door.open;sound.playSlap(1.1,'button');
+          document.getElementById('hud-msg').textContent=label+(door.open?' OPEN':' CLOSED');
+        });
       }
-      const elevatorPlatform = new THREE.Mesh(new THREE.BoxGeometry(4.05,0.34,3.7),matMetal);
-      elevatorPlatform.position.set(6.25,0.17,-54.0);
-      elevatorPlatform.castShadow=true; elevatorPlatform.receiveShadow=true; scene.add(elevatorPlatform);
-      const elevatorCollider={box:new THREE.Box3().setFromObject(elevatorPlatform),surface:'concrete',mesh:elevatorPlatform};
-      colliders.push(elevatorCollider);
-      let elevatorTargetY=0.17;
-      let elevatorLastY=0.17;
-      function callElevator() {
-        elevatorTargetY = elevatorTargetY > -4 ? -8.42 : 0.17;
+      function addWorldButton(x,y,z,color,label,action){
+        const base=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.16,0.18),labTrim);base.position.set(x,y,z);scene.add(base);
+        const cap=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.22,0.12),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.4}));
+        cap.position.set(x,y,z+0.14);scene.add(cap);
+        interactiveButtons.push({mesh:cap,worldPos:new THREE.Vector3(x,y,z+0.14),radius:0.4,cooldown:0,wasTouched:false,label,trigger:()=>{
+          cap.position.z=z+0.09;setTimeout(()=>{cap.position.z=z+0.14;},140);action();
+        }});
+      }
+      addSlidingDoor(-13.0,'SPECIMEN BULKHEAD');
+      addSlidingDoor(-25.0,'OBSERVATION BULKHEAD');
+      addSlidingDoor(-39.0,'LOWER SECTOR BULKHEAD');
+
+      // Elevator shaft connects the research level to the lower mine landing.
+      labBox(0.3,9.4,4.6,3.9,-4.0,-54.3,labTrim);
+      labBox(0.3,9.4,4.6,8.5,-4.0,-54.3,labTrim);
+      labBox(4.9,9.4,0.3,6.2,-4.0,-56.5,labTrim);
+      const elevatorPlatform=new THREE.Mesh(new THREE.BoxGeometry(4.1,0.34,3.9),labTrim);
+      elevatorPlatform.position.set(6.2,0.17,-54.3);scene.add(elevatorPlatform);
+      const elevatorCollider={box:new THREE.Box3().setFromObject(elevatorPlatform),surface:'concrete',mesh:elevatorPlatform};colliders.push(elevatorCollider);
+      let elevatorTargetY=0.17,elevatorLastY=0.17;
+      function callElevator(){
+        elevatorTargetY=elevatorTargetY>-4?-8.42:0.17;
         sound.playSlap(1.15,'button');
         document.getElementById('hud-msg').textContent=elevatorTargetY<0?'ELEVATOR DESCENDING':'ELEVATOR RETURNING';
       }
-      function addWorldButton(x,y,z,color,label,action) {
-        const group=new THREE.Group(); group.position.set(x,y,z); scene.add(group);
-        const base=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.14,0.22),matMetal); group.add(base);
-        const cap=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.2,0.12),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.4}));
-        cap.position.z=0.16; group.add(cap);
-        interactiveButtons.push({mesh:cap,worldPos:new THREE.Vector3(x,y,z+0.16),radius:0.38,cooldown:0,wasTouched:false,label,trigger:()=>{
-          cap.position.z=0.1; setTimeout(()=>{cap.position.z=0.16;},140); action();
-        }});
-      }
-      // The dispenser sits beside the elevator call panel at the mines entrance.
-      addBlock(0.9,1.8,0.7,3.0,0.9,-52.8,matMetal,'concrete');
-      addBlock(0.76,0.12,0.58,3.0,1.82,-52.8,matHazard,'concrete',false,true);
-      const dispenserScreen=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.45,0.08),new THREE.MeshBasicMaterial({color:0x0ea5e9}));
-      dispenserScreen.position.set(3.0,1.3,-52.42); scene.add(dispenserScreen);
+      // Flashlight dispenser is mounted at the elevator entrance.
+      labBox(1.0,2.0,0.8,3.0,1.0,-52.1,labTrim);
+      labBox(0.82,0.14,0.66,3.0,2.05,-52.1,labYellow);
+      const dispenserScreen=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.42,0.08),labScreen);
+      dispenserScreen.position.set(3.0,1.42,-51.66);scene.add(dispenserScreen);
       const flashlightModel=new THREE.Group();
-      const flashlightBody=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.72,12),matMetal);
-      flashlightBody.rotation.x=Math.PI/2; flashlightModel.add(flashlightBody);
+      const flashlightBody=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,0.72,12),labTrim);
+      flashlightBody.rotation.x=Math.PI/2;flashlightModel.add(flashlightBody);
       const flashlightLens=new THREE.Mesh(new THREE.CircleGeometry(0.105,16),new THREE.MeshBasicMaterial({color:0xfff1b8}));
-      flashlightLens.position.z=-0.37; flashlightModel.add(flashlightLens);
-      flashlightModel.position.set(3.0,2.45,-52.8); flashlightModel.rotation.x=-0.25; scene.add(flashlightModel);
-      addWorldButton(3.0,1.05,-52.35,0x22c55e,'FLASHLIGHT DISPENSER',()=>{
-        if(!flashlightOwned){
-          flashlightOwned=true; setFlashlight(true);
-          document.getElementById('hud-msg').textContent='FLASHLIGHT COLLECTED. Press Y in VR or G on desktop to toggle it.';
-          flashlightModel.visible=false;
-        } else toggleFlashlight();
+      flashlightLens.position.z=-0.37;flashlightModel.add(flashlightLens);
+      flashlightModel.position.set(3.0,2.55,-52.1);flashlightModel.rotation.x=-0.25;scene.add(flashlightModel);
+      addWorldButton(3.0,1.05,-51.65,0x22c55e,'FLASHLIGHT DISPENSER',()=>{
+        if(!flashlightOwned){flashlightOwned=true;setFlashlight(true);flashlightModel.visible=false;document.getElementById('hud-msg').textContent='FLASHLIGHT COLLECTED. Y toggles it in VR.';}
+        else toggleFlashlight();
       });
-      addWorldButton(3.55,1.05,-52.35,0x38bdf8,'ELEVATOR CALL',callElevator);
-      addWorldButton(3.55,-7.0,-52.35,0x38bdf8,'ELEVATOR CALL',callElevator);
+      addWorldButton(5.0,1.05,-51.65,0x38bdf8,'ELEVATOR CALL',callElevator);
+      addWorldButton(5.0,-7.0,-51.65,0x38bdf8,'ELEVATOR CALL',callElevator);
 
+      // =========================================================================
+      // 6. AVATAR CUSTOMIZATION DISPLAY SUPPORT
+      // =========================================================================
       // =========================================================================
       // 7. REFERENCE-ACCURATE GORILLA TAG PLAYER AVATAR (Speckled Fur, Face Mask, Long Arms)
       // =========================================================================
@@ -920,13 +798,12 @@
 
       const furMat = new THREE.MeshStandardMaterial({
         map: textures.speckledFur,
-        color: furPalette[0].hex,
-        roughness: 0.85
+        color: 0x92999b,
+        roughness: 0.96,
+        bumpMap: textures.speckledFur,
+        bumpScale: 0.075
       });
-      const chestMat = new THREE.MeshStandardMaterial({
-        color: 0xd1d5db,
-        roughness: 0.8
-      });
+      const chestMat = new THREE.MeshStandardMaterial({color:0xaeb5b5,map:textures.speckledFur,roughness:0.98,bumpMap:textures.speckledFur,bumpScale:0.06});
       const handSkinMat = new THREE.MeshStandardMaterial({
         color: 0xe5e7eb,
         roughness: 0.7
@@ -941,8 +818,8 @@
         if (parent) parent.add(m);
         return m;
       };
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0x3b3440, roughness: 0.65 });
-      const muzzleMat = new THREE.MeshStandardMaterial({ color: 0xc49a7c, roughness: 0.7 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x252a2b, roughness: 0.82 });
+      const muzzleMat = new THREE.MeshStandardMaterial({ color: 0x555b5d, roughness: 0.88 });
       const amberMat = new THREE.MeshBasicMaterial({ color: 0xffb000 });
       const inkMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
 
@@ -951,23 +828,23 @@
       gorillaAvatar.add(torsoGroup);
       const profile = [[0.01, -0.45], [0.17, -0.42], [0.25, -0.25], [0.27, 0], [0.34, 0.2], [0.3, 0.36], [0.13, 0.46], [0.01, 0.47]].map(([x, y]) => new THREE.Vector2(x, y));
       const torsoMain = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), furMat);
-      torsoMain.scale.z = 0.72; torsoMain.castShadow = true;
+      torsoMain.scale.set(1.32,1.12,0.94); torsoMain.castShadow = true;
       torsoGroup.add(torsoMain);
-      ball(0.2, chestMat, 0, 0.08, -0.1, 1.15, 1.2, 0.6, torsoGroup);
+      ball(0.235, chestMat, 0, 0.08, -0.1, 1.28, 1.32, 0.72, torsoGroup);
 
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 1.54, -0.02);
+      headGroup.position.set(0, 1.62, -0.02);
       gorillaAvatar.add(headGroup);
-      ball(0.24, furMat, 0, 0, 0.01, 1, 1.05, 0.95, headGroup);
+      ball(0.29, furMat, 0, 0.025, 0.01, 1.08, 1.08, 1.0, headGroup);
       ball(0.11, furMat, 0, 0.21, 0.03, 0.55, 1, 1.4, headGroup); // crest
-      ball(0.13, skinMat, 0, 0.03, -0.14, 1.3, 1, 0.65, headGroup); // face
-      ball(0.1, muzzleMat, 0, -0.085, -0.19, 1.25, 0.8, 0.85, headGroup);
-      ball(0.04, skinMat, 0, 0.105, -0.215, 3.6, 0.7, 1, headGroup); // brow
+      ball(0.19, skinMat, 0, -0.015, -0.15, 1.22, 1.12, 0.72, headGroup); // dark gorilla face mask
+      ball(0.115, muzzleMat, 0, -0.12, -0.245, 1.28, 0.8, 0.78, headGroup);
+      ball(0.055, skinMat, 0, 0.13, -0.23, 3.0, 0.75, 0.8, headGroup); // heavy brow
       for (const x of [-0.065, 0.065]) {
-        ball(0.033, amberMat, x, 0.045, -0.218, 1, 1, 0.6, headGroup);
-        ball(0.015, inkMat, x, 0.045, -0.24, 1, 1, 0.5, headGroup);
+        ball(0.045, inkMat, x*1.22, 0.065, -0.266, 1.25, 0.9, 0.55, headGroup);
+        ball(0.022, amberMat, x*1.22, 0.065, -0.285, 1, 1, 0.5, headGroup);
         ball(0.011, inkMat, x * 0.4, -0.055, -0.272, 1, 0.7, 0.6, headGroup);
-        ball(0.07, furMat, x * 3.7, 0.04, 0.02, 0.6, 1, 0.8, headGroup); // ears
+        ball(0.105, furMat, x * 3.7, 0.04, 0.02, 0.72, 1.0, 0.85, headGroup); // ears
       }
       ball(0.05, inkMat, 0, -0.115, -0.262, 1.3, 0.14, 0.3, headGroup); // mouth
 
@@ -989,11 +866,11 @@
       mirrorCamera.layers.enable(BODY_LAYER);
 
       // Gorilla arms: world-space two-bone IK so shoulder -> elbow -> hand is always connected
-      const upperGeo = new THREE.CylinderGeometry(0.1, 0.125, 1, 16, 1, true);
-      const foreGeo = new THREE.CylinderGeometry(0.085, 0.1, 1, 16, 1, true);
+      const upperGeo = new THREE.CylinderGeometry(0.145, 0.19, 1, 20, 2, false);
+      const foreGeo = new THREE.CylinderGeometry(0.115, 0.16, 1, 20, 2, false);
       function buildGorillaArm(isLeft) {
         const side = isLeft ? -1 : 1;
-        const upper = new THREE.Mesh(upperGeo, furMat), fore = new THREE.Mesh(foreGeo, furMat);
+        const upper = new THREE.Mesh(upperGeo, furMat), fore = new THREE.Mesh(foreGeo, furMat); upper.scale.x=1.12; fore.scale.x=1.12;
         const elbow = ball(0.1, furMat, 0, 0, 0);
         const shoulder = ball(0.135, furMat, 0, 0, 0);
         setLayerRecursive(shoulder, BODY_LAYER);
@@ -1016,10 +893,10 @@
 
       // Invisible shadow-casters so the body (hidden from the first-person camera) still casts a shadow
       const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-      const shadowTorso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.44), shadowOnlyMat);
-      shadowTorso.position.set(0, 0.94, 0);
-      const shadowHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.44), shadowOnlyMat);
-      shadowHead.position.set(0, 1.54, -0.02);
+      const shadowTorso = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.96, 0.54), shadowOnlyMat);
+      shadowTorso.position.set(0, 1.0, 0);
+      const shadowHead = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.5), shadowOnlyMat);
+      shadowHead.position.set(0, 1.62, -0.02);
       shadowTorso.castShadow = shadowHead.castShadow = true;
       gorillaAvatar.add(shadowTorso, shadowHead);
 
@@ -1754,7 +1631,7 @@
         [leftArm, rightArm].forEach((arm) => {
           const h = hands[arm.side < 0 ? 'left' : 'right'];
           const H = h.clampedWorld, L = 0.62;
-          _S.set(arm.side * 0.27, 1.19, 0.01).applyAxisAngle(Y_AXIS, rot).add(gorillaAvatar.position).add(playerRig.position);
+          _S.set(arm.side * 0.34, 1.25, 0.01).applyAxisAngle(Y_AXIS, rot).add(gorillaAvatar.position).add(playerRig.position);
           _D.subVectors(H, _S);
           const d = Math.max(_D.length(), 1e-3);
           _D.divideScalar(d);
@@ -1775,74 +1652,14 @@
         });
       }
 
-      // =========================================================================
-      // NEW AREAS: CANYON (east) AND TALL TREES (west)
-      // =========================================================================
-      for (const side of [-1, 1]) {
-        addBlock(38, 1, 40, side * 37, -0.5, -9, side > 0 ? new THREE.MeshStandardMaterial({ color: 0xb9895c, roughness: 1 }) : matGrass, side > 0 ? 'concrete' : 'grass', false, true);
-        addBlock(1.2, 16, 40, side * 56, 7.5, -9, matBark);
-        for (const z of [-29, 11]) addBlock(38, 16, 1.2, side * 37, 7.5, z, matBark);
-      }
-      for (let i = 0; i < 9; i++) { // rising towers to hop up
-        const h = 1 + i * 0.9;
-        addBlock(2.6, h, 2.6, 23 + i * 3.6, h / 2, i % 2 ? -13 : -6, matWood);
-      }
-      addBlock(14, 0.5, 6, 47, 8.5, -20, matHazard, 'concrete');
-      for (const z of [-24, 4]) addBlock(30, 6, 1, 37, 3, z, matConcrete, 'concrete'); // wall-run walls
-      [[-25,-18],[-25,2],[-35,-8],[-44,-21],[-45,4]].forEach(([x, z]) => buildBlockyTree(x, z, 10));
-      for (let i = 0; i < 6; i++) addBlock(3, 0.4, 3, -23 - i * 5, 1.2 + i * 1.1, i % 2 ? -12 : -5, matWood);
-
-      // ---------- scenery ----------
-      {
-        const rnd = (a, b) => a + Math.random() * (b - a);
-        const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true });
-        const d = new THREE.Object3D();
-        const scatter = (geo, mat, n, x1, x2, y, lo, hi) => {
-          const m = new THREE.InstancedMesh(geo, mat, n);
-          for (let i = 0; i < n; i++) {
-            const k = rnd(lo, hi);
-            d.position.set(rnd(x1, x2), y * k, x1 < -18 || x1 > 18 ? rnd(-28, 10) : rnd(-17, -1));
-            d.scale.setScalar(k); d.rotation.y = rnd(0, 6.3); d.updateMatrix(); m.setMatrixAt(i, d.matrix);
-          }
-          scene.add(m);
-        };
-        const tuft = new THREE.ConeGeometry(0.07, 0.3, 4);
-        scatter(tuft, std(0x5aa845), 500, -17.5, 17.5, 0.14, 0.6, 1.3);
-        scatter(tuft, std(0x4f9a3e), 700, -55, -20, 0.14, 0.7, 1.6);
-        const rock = new THREE.DodecahedronGeometry(0.3);
-        scatter(rock, std(0x8a8f98), 45, -17, 17, 0.1, 0.3, 1);
-        scatter(rock, std(0xa0704a), 90, 20, 55, 0.15, 0.4, 2.2);
-        const cap = new THREE.SphereGeometry(0.2, 10, 6, 0, 6.3, 0, 1.6), stem = new THREE.CylinderGeometry(0.05, 0.07, 0.24, 8);
-        for (let i = 0; i < 40; i++) {
-          const x = i < 20 ? rnd(-17, 17) : rnd(-54, -20), z = rnd(-17, -1);
-          const m = new THREE.Mesh(cap, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff6b6b : 0x5eead4 }));
-          const st = new THREE.Mesh(stem, std(0xf1e9d8));
-          m.position.set(x, 0.23, z); st.position.set(x, 0.12, z); scene.add(m, st);
-        }
-        const leaf = new THREE.IcosahedronGeometry(1, 1), greens = [std(0x2f7d32), std(0x43a047), std(0x66a83a)];
-        const crown = (x, y, z, r) => { const m = new THREE.Mesh(leaf, greens[Math.floor(rnd(0, 3))]); m.position.set(x, y, z); m.scale.setScalar(r); m.castShadow = true; scene.add(m); };
-        [[-10.5, -6.5, 6.5], [10.5, -7.5, 7], [-11.5, -13.5, 7.5], [11.5, -14, 6.5], [-25, -18, 10], [-25, 2, 10], [-35, -8, 10], [-44, -21, 10], [-45, 4, 10]].forEach(([x, z, h]) => {
-          for (let i = 0; i < 9; i++) crown(x + rnd(-2.4, 2.4), h + rnd(0.6, 2.6), z + rnd(-2.4, 2.4), rnd(0.9, 1.7));
-        });
-        for (let x = -54; x <= 54; x += 6) { crown(x, x > 19 ? 16 : 9, -32, rnd(2.5, 4.5)); crown(x, 12, 15, rnd(2.5, 4.5)); }
-        const peak = std(0x5b7c99);
-        for (let i = 0; i < 18; i++) {
-          const a = i / 18 * 6.283, h = rnd(25, 45);
-          const m = new THREE.Mesh(new THREE.ConeGeometry(rnd(14, 22), h, 6), peak);
-          m.position.set(Math.cos(a) * 95, h / 2 - 3, -9 + Math.sin(a) * 85); scene.add(m);
-        }
-        const cloud = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
-        for (let i = 0; i < 14; i++) {
-          const x = rnd(-60, 60), z = rnd(-70, 50);
-          for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(leaf, cloud); m.position.set(x + j * 2.2, 30 + rnd(0, 1), z); m.scale.set(rnd(2, 3.2), 1.1, 2); scene.add(m); }
-        }
-      }
+      // The old outdoor canyon/forest expansion is intentionally removed.
+      // Every playable route now belongs to the underground GILLA research complex.
 
       // =========================================================================
       // ADMIN MENU (P on desktop, left Y button in VR)
       // =========================================================================
       const cheat = { speed: 1, lowGrav: false, god: false, fly: false, plats: false, freeze: false };
-      const spots = [['LOBBY', 0, 5.5], ['CANYON', 22, -9], ['TREES', -22, -9], ['BUNKER', 0, -21]];
+      const spots = [['LOBBY', 0, 5.5], ['SPECIMENS', -13, -17], ['OBSERVATION', 13, -32], ['MINES', 0, -82]];
       let spot = 0;
       const onOff = (v) => (v ? 'ON' : 'OFF');
       const flip = (k) => () => { cheat[k] = !cheat[k]; };
@@ -2064,7 +1881,7 @@
         updateArmsVisuals();
 
         // Update Loot Items & Recycler Deposit
-        const recyclerPos = new THREE.Vector3(5.5, 1.28, -2.8);
+        const recyclerPos = new THREE.Vector3(5.5, 1.28, -1.2);
         lootItems.forEach((item) => {
           if (item.collected) return;
           if (item.heldBy) {
@@ -2090,43 +1907,33 @@
           }
         });
 
-        // Zone Transitions (Stump Lobby -> Forest Courtyard -> Dark GILLA Bunker)
+        // All zones are indoors; the lower extraction tunnel is the mines.
         const pz = playerRig.position.z;
         const zoneEl = document.getElementById('hud-zone');
-        if (pz > 0) {
+        if (pz > -5) {
           sound.inLobby = true;
-          zoneEl.textContent = 'STUMP LOBBY';
+          zoneEl.textContent = 'ARRIVAL LAB';
           zoneEl.className = 'text-emerald-400';
-          scene.background.setHex(0x7dd3fc);
-          scene.fog.color.setHex(0x7dd3fc);
-          scene.fog.density = 0.011;
-        } else if (pz > -18.0) {
-          sound.inLobby = true;
-          zoneEl.textContent = 'FOREST CLEARING';
-          zoneEl.className = 'text-lime-400';
-          scene.background.setHex(0x7dd3fc);
-          scene.fog.color.setHex(0x7dd3fc);
-          scene.fog.density = 0.011;
+        } else if (pz < -62 || rig.y < -4) {
+          sound.inLobby = false;
+          zoneEl.textContent = 'GILLA MINES';
+          zoneEl.className = 'text-amber-400';
         } else {
           sound.inLobby = false;
-          zoneEl.textContent = rig.y < -4.0 || pz < -68.0 ? 'GILLA MINES' : 'RESEARCH FACILITY';
-          zoneEl.className = 'text-red-400';
-          scene.background.setHex(0x090c12);
-          scene.fog.color.setHex(0x090c12);
-          scene.fog.density = 0.042;
+          zoneEl.textContent = 'RESEARCH FACILITY';
+          zoneEl.className = 'text-sky-400';
         }
 
-        const dark = THREE.MathUtils.clamp((-pz - 16) / 6, 0, 1) * (Math.abs(rig.x) < 10 ? 1 : 0);
-        if (Math.abs(rig.x) > 19) { zoneEl.textContent = rig.x > 0 ? 'CANYON' : 'TALL TREES'; zoneEl.className = 'text-amber-400'; }
-        scene.background.copy(SKY_C).lerp(DARK_C, dark);
-        scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.011 + dark * 0.031;
-        hemi.intensity = 0.85 - dark * 0.68;
-        sun.intensity = 1.15 * (1 - dark);
+        const dark = THREE.MathUtils.clamp((-pz - 14) / 52, 0, 1);
+        scene.background.setHex(0x080d14);
+        scene.fog.color.setHex(0x080d14);
+        scene.fog.density = 0.018 + dark * 0.014;
+        hemi.intensity = 0.52 - dark * 0.18;
+        sun.intensity = 0.28 - dark * 0.16;
 
         // Monster AI ("The Grinner")
         if (scareCooldown > 0) scareCooldown -= frameDt;
-        const inBunker = pz < -19.0 && pz > -68.0 && rig.y > -3.5 && Math.abs(rig.x) < 10 && !cheat.freeze;
+        const inBunker = pz < -7.0 && pz > -60.0 && rig.y > -3.5 && Math.abs(rig.x) < 10 && !cheat.freeze;
         const targetM = new THREE.Vector3();
 
         if (inBunker) {
@@ -2149,7 +1956,7 @@
           }
         } else if (!cheat.freeze) {
           monsterAngle += frameDt * 0.55;
-          targetM.set(Math.sin(monsterAngle) * 5.5, 0, -37.0 + Math.cos(monsterAngle) * 11.0);
+          targetM.set(Math.sin(monsterAngle) * 5.2, 0, -32.0 + Math.cos(monsterAngle) * 13.0);
           const dir = targetM.clone().sub(monsterGroup.position);
           dir.y = 0;
           if (dir.length() > 0.1) {
