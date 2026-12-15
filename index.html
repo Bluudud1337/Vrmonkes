@@ -1151,49 +1151,67 @@
           (gltf) => {
             const model = gltf.scene;
             model.traverse((node) => {
-              if (node.isMesh) {
-                node.castShadow = true;
-                node.receiveShadow = true;
-                const mats = Array.isArray(node.material) ? node.material : [node.material];
-                mats.forEach((mat) => {
-                  if (!mat) return;
-                  mat.userData = mat.userData || {};
-                  mat.userData.avatarBaseColor = mat.color ? mat.color.clone() : null;
-                  mat.needsUpdate = true;
-                });
+              if (!node.isMesh) return;
+              node.castShadow = true;
+              node.receiveShadow = true;
+              const mats = Array.isArray(node.material) ? node.material : [node.material];
+              const materialNames = mats.map((mat) => (mat && mat.name) || '').join(' ').toLowerCase();
+              mats.forEach((mat) => {
+                if (!mat) return;
+                mat.userData = mat.userData || {};
+                mat.userData.avatarBaseColor = mat.color ? mat.color.clone() : null;
+                mat.needsUpdate = true;
+              });
+
+              // The face and torso belong to the mirror/body layer. Keep the long
+              // arm mesh on the normal layer so the hands remain visible in first person.
+              if (materialNames.includes('gorillaface') || materialNames.includes('fur.001')) {
+                node.layers.set(BODY_LAYER);
+              } else {
+                node.layers.set(0);
               }
             });
 
-            // Keep the GLB scene's own coordinate transforms. Adding another quarter-turn
-            // here double-rotates the exported armature and puts the avatar on its side.
+            // Preserve the GLB's exported coordinate transforms. Its raw vertex
+            // bounds are in mesh space and are much larger than the skinned pose,
+            // so never use Box3.setFromObject() to calculate the avatar scale.
             importedAvatarRoot.rotation.set(0, 0, 0);
+            importedAvatarRoot.scale.setScalar(1);
+            importedAvatarRoot.position.set(0, 0, 0);
             importedAvatarRoot.add(model);
+            gorillaAvatar.updateMatrixWorld(true);
             importedAvatarRoot.updateMatrixWorld(true);
 
-            const bounds = new THREE.Box3().setFromObject(importedAvatarRoot);
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            bounds.getSize(size);
-            bounds.getCenter(center);
+            const firstSkinnedMesh = model.getObjectByProperty('isSkinnedMesh', true);
+            const skeleton = firstSkinnedMesh && firstSkinnedMesh.skeleton;
+            if (skeleton && skeleton.bones.length) {
+              const rootBone = skeleton.bones[0];
+              const rootWorld = rootBone.getWorldPosition(new THREE.Vector3());
+              const rootLocal = importedAvatarRoot.worldToLocal(rootWorld.clone());
+              let minY = Infinity, maxY = -Infinity;
+              skeleton.bones.forEach((bone) => {
+                const p = importedAvatarRoot.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));
+                minY = Math.min(minY, p.y);
+                maxY = Math.max(maxY, p.y);
+              });
+              const rigHeight = maxY - minY;
+              if (Number.isFinite(rigHeight) && rigHeight > 0.01) {
+                const scale = 1.55 / rigHeight;
+                importedAvatarRoot.scale.setScalar(scale);
+                importedAvatarRoot.position.set(
+                  -rootLocal.x * scale,
+                  -rootLocal.y * scale,
+                  -rootLocal.z * scale
+                );
+                importedAvatarRoot.updateMatrixWorld(true);
 
-            if (Number.isFinite(size.y) && size.y > 0.001) {
-              // Fit the character to the existing 1.55 m avatar height and put
-              // its feet on the avatar origin instead of above the player's head.
-              const scale = 1.55 / size.y;
-              importedAvatarRoot.scale.setScalar(scale);
-              importedAvatarRoot.position.set(
-                -center.x * scale,
-                -bounds.min.y * scale,
-                -center.z * scale
-              );
+                headGroup.remove(hatAnchor);
+                headGroup.remove(visorAnchor);
+                gorillaAvatar.add(hatAnchor, visorAnchor);
+                hatAnchor.position.set(0, 1.48, 0);
+                visorAnchor.position.set(0, 1.29, -0.19);
 
-              headGroup.remove(hatAnchor);
-              headGroup.remove(visorAnchor);
-              gorillaAvatar.add(hatAnchor, visorAnchor);
-              hatAnchor.position.set(0, 1.48, 0);
-              visorAnchor.position.set(0, 1.29, -0.19);
-
-              const hasTrackedRig = setupImportedAvatarRig(model);
+                const hasTrackedRig = setupImportedAvatarRig(model);
               if (!hasTrackedRig) {
                 importedAvatarRoot.remove(model);
                 importedAvatarRoot.visible = false;
@@ -1210,10 +1228,18 @@
               importedAvatarRoot.visible = true;
               importedAvatarReady = true;
               updateAvatarAppearance();
-              console.info('[GILLA] Imported player model loaded.', { size: size.toArray() });
+              console.info('[GILLA] Imported player model loaded.', {
+                rigHeight: rigHeight,
+                scale: importedAvatarRoot.scale.x,
+                bones: skeleton.bones.length
+              });
+              } else {
+                importedAvatarRoot.remove(model);
+                console.warn('[GILLA] Imported player model skeleton had invalid dimensions; using fallback avatar.');
+              }
             } else {
               importedAvatarRoot.remove(model);
-              console.warn('[GILLA] Imported player model had invalid dimensions; using fallback avatar.');
+              console.warn('[GILLA] Imported player model has no usable skeleton; using fallback avatar.');
             }
           },
           undefined,
