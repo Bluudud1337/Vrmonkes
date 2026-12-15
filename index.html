@@ -1049,9 +1049,11 @@
           const shoulder = chain[0].getWorldPosition(new THREE.Vector3());
           const elbow = chain[2].getWorldPosition(new THREE.Vector3());
           const palm = chain[4].getWorldPosition(new THREE.Vector3());
+          const upperMid = chain[1].getWorldPosition(new THREE.Vector3());
+          const lowerMid = chain[3].getWorldPosition(new THREE.Vector3());
           chainLengths[key] = {
-            upper: shoulder.distanceTo(elbow),
-            lower: elbow.distanceTo(palm)
+            upper: shoulder.distanceTo(upperMid) + upperMid.distanceTo(elbow),
+            lower: elbow.distanceTo(lowerMid) + lowerMid.distanceTo(palm)
           };
         });
 
