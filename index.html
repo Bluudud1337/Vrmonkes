@@ -100,7 +100,11 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script type="module">
+    import { GLTFLoader } from 'https://esm.sh/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
+    window.GLTFLoader = GLTFLoader;
+    window.dispatchEvent(new Event('gilla-gltf-loader-ready'));
+  </script>
   <script>
     (function () {
       'use strict';
@@ -996,8 +1000,14 @@
         // Keep the existing two-bone arm system: it is driven by the live VR hands.
       }
 
-      if (THREE.GLTFLoader) {
-        const avatarLoader = new THREE.GLTFLoader();
+      function loadImportedAvatar() {
+        if (!window.GLTFLoader) {
+          window.addEventListener('gilla-gltf-loader-ready', loadImportedAvatar, { once: true });
+          console.warn('[GILLA] Waiting for the GLB loader module.');
+          return;
+        }
+
+        const avatarLoader = new window.GLTFLoader();
         avatarLoader.load(
           './lethal_ape_revived_player_model.glb',
           (gltf) => {
@@ -1016,9 +1026,6 @@
               }
             });
 
-            // The downloaded model uses a Z-up export and centimeter-like dimensions.
-            // Convert it to the game's Y-up, meter-scale avatar space.
-            importedAvatarRoot.rotation.x = Math.PI / 2;
             importedAvatarRoot.add(model);
             importedAvatarRoot.updateMatrixWorld(true);
 
@@ -1037,8 +1044,6 @@
                 -center.z * scale
               );
 
-              // Accessories are kept as separate anchors so the existing customizer
-              // can still rebuild hats and visors on the imported character.
               headGroup.remove(hatAnchor);
               headGroup.remove(visorAnchor);
               gorillaAvatar.add(hatAnchor, visorAnchor);
@@ -1046,21 +1051,28 @@
               visorAnchor.position.set(0, 1.29, -0.19);
 
               hideProceduralBodyForImportedModel();
+              [leftArm, rightArm].forEach((arm) => {
+                arm.upper.visible = false;
+                arm.fore.visible = false;
+                arm.elbow.visible = false;
+                arm.shoulder.visible = false;
+                arm.hand.visible = false;
+              });
               importedAvatarRoot.visible = true;
               importedAvatarReady = true;
               updateAvatarAppearance();
-              console.info('[GILLA] Imported player model loaded.');
+              console.info('[GILLA] Imported player model loaded.', { size: size.toArray() });
             } else {
               importedAvatarRoot.remove(model);
               console.warn('[GILLA] Imported player model had invalid dimensions; using fallback avatar.');
             }
           },
           undefined,
-          (error) => console.warn('[GILLA] Could not load player model; using fallback avatar.', error)
+          (error) => console.error('[GILLA] Could not load player model:', error)
         );
-      } else {
-        console.warn('[GILLA] GLTFLoader unavailable; using fallback avatar.');
       }
+
+      loadImportedAvatar();
 
       function renderPCScreen() {
         pcCtx.fillStyle = '#090d16';
