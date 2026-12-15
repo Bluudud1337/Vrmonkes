@@ -479,13 +479,13 @@
       sun.shadow.camera.bottom = -sc;
       scene.add(sun);
 
-      const stumpLamp = new THREE.PointLight(0xffb74d, 1.8, 20, 1.4);
-      stumpLamp.position.set(0, 5.2, 4.0);
+      const stumpLamp = new THREE.PointLight(0x9ee8f5, 1.05, 22, 1.5);
+      stumpLamp.position.set(0, 5.9, 4.0);
       scene.add(stumpLamp);
 
       const lampFixture = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 0.55, 0.45),
-        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        new THREE.BoxGeometry(3.2, 0.08, 0.34),
+        new THREE.MeshBasicMaterial({ color: 0xb9f4ff })
       );
       lampFixture.position.copy(stumpLamp.position);
       scene.add(lampFixture);
@@ -799,7 +799,7 @@
       // 7. REFERENCE-ACCURATE GORILLA TAG PLAYER AVATAR (Speckled Fur, Face Mask, Long Arms)
       // =========================================================================
       const furPalette = [
-        { name: 'SLATE', hex: 0x8793a6 },
+        { name: 'SILVER GREY', hex: 0x9da5a7 },
         { name: 'CHARCOAL', hex: 0x3f3f46 },
         { name: 'CRIMSON', hex: 0xef4444 },
         { name: 'COBALT', hex: 0x3b82f6 },
@@ -910,7 +910,7 @@
 
       // Invisible shadow-casters so the body (hidden from the first-person camera) still casts a shadow
       const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-      const shadowTorso = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.96, 0.54), shadowOnlyMat);
+      const shadowTorso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.02, 0.58), shadowOnlyMat);
       shadowTorso.position.set(0, 1.0, 0);
       const shadowHead = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.5), shadowOnlyMat);
       shadowHead.position.set(0, 1.62, -0.02);
