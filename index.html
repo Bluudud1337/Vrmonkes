@@ -546,6 +546,17 @@
       labBox(8,7.5,0.8,-8,3.25,-5,labWall);
       labBox(8,7.5,0.8,8,3.25,-5,labWall);
       labBox(8,1.6,0.8,0,6.7,-5,labWall);
+      // Return mirror in the arrival room, preserving the live avatar mirror.
+      const mirrorRT=new THREE.WebGLRenderTarget(1024,720,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
+      const mirrorCamera=new THREE.PerspectiveCamera(62,1.38,0.1,60);
+      const mirrorW=5.4,mirrorH=3.8;
+      const mirrorPos=new THREE.Vector3(-1.6,2.2,16.48);
+      const mirrorMesh=new THREE.Mesh(new THREE.PlaneGeometry(mirrorW,mirrorH),new THREE.MeshBasicMaterial({map:mirrorRT.texture,fog:false}));
+      mirrorMesh.position.copy(mirrorPos);mirrorMesh.rotation.y=Math.PI;scene.add(mirrorMesh);
+      labBox(mirrorW+0.45,0.25,0.24,mirrorPos.x,mirrorPos.y+mirrorH*0.5+0.1,16.48,labTrim);
+      labBox(mirrorW+0.45,0.25,0.24,mirrorPos.x,mirrorPos.y-mirrorH*0.5-0.1,16.48,labTrim);
+      labBox(0.25,mirrorH+0.4,0.24,mirrorPos.x-mirrorW*0.5-0.1,mirrorPos.y,16.48,labTrim);
+      labBox(0.25,mirrorH+0.4,0.24,mirrorPos.x+mirrorW*0.5+0.1,mirrorPos.y,16.48,labTrim);
       labLabel('GILLA // RESEARCH DIVISION',0,5.8,16.55);
       labLabel('ARRIVAL  /  EQUIPMENT',0,4.6,-4.55,'#77d8e8');
       labStrip(-6,6.48,5,4,0.28);labStrip(0,6.48,5,4,0.28);labStrip(6,6.48,5,4,0.28);
@@ -589,7 +600,9 @@
         labBox(10,7.5,0.8,cx,3.25,z-6,labWall);
         labBox(10,7.5,0.8,cx,3.25,z+6,labWall);
         // Leave the inner wall opening connected to the main corridor.
-        labBox(0.8,7.5,12,cx-side*5,3.25,z,labWall);
+        labBox(0.8,7.5,3.2,cx-side*5,3.25,z-4.4,labWall);
+        labBox(0.8,7.5,3.2,cx-side*5,3.25,z+4.4,labWall);
+        labBox(0.8,1.0,4.8,cx-side*5,6.5,z,labWall);
         labBox(0.9,0.4,4.2,cx-side*5,6.25,z,labTrim);
         labBox(0.12,2.5,4.2,cx-side*5,2.9,z,labGlass);
         labLabel(label,cx,5.65,z-5.52,'#8ce6ef');
@@ -624,7 +637,11 @@
       }
 
       // Security checkpoint and elevator lobby at the end of the research corridor.
-      labBox(18,1,12,0,-0.5,-54.5,labFloor);
+      // Split the landing slab around the lift shaft so the platform can travel.
+      labBox(13.0,1,12,-2.5,-0.5,-54.5,labFloor);
+      labBox(0.8,1,12,8.6,-0.5,-54.5,labFloor);
+      labBox(4.2,1,4.0,6.1,-0.5,-50.5,labFloor);
+      labBox(4.2,1,4.0,6.1,-0.5,-58.5,labFloor);
       labBox(18,0.8,12,0,7,-54.5,labCeiling);
       labBox(0.8,7.5,12,-9,3.25,-54.5,labWall);
       labBox(0.8,7.5,12,9,3.25,-54.5,labWall);
