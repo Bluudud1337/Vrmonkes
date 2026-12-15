@@ -1000,6 +1000,142 @@
         // Keep the existing two-bone arm system: it is driven by the live VR hands.
       }
 
+      // Drive the imported GLB's real skin bones from the same tracked targets as gameplay.
+      // The GLB uses generated bone names, so these chains are mapped from its bind-pose hierarchy.
+      let importedAvatarRig = null;
+      const _rigA = new THREE.Vector3(), _rigB = new THREE.Vector3(), _rigDir = new THREE.Vector3();
+      const _rigPerp = new THREE.Vector3(), _rigElbow = new THREE.Vector3();
+      const _rigParentQ = new THREE.Quaternion(), _rigDeltaQ = new THREE.Quaternion();
+      const _rigWorldQ = new THREE.Quaternion(), _rigInverseQ = new THREE.Quaternion();
+      const _rigDesiredQ = new THREE.Quaternion();
+
+      function setupImportedAvatarRig(model) {
+        let skinnedMesh = null;
+        model.traverse((node) => { if (!skinnedMesh && node.isSkinnedMesh && node.skeleton) skinnedMesh = node; });
+        if (!skinnedMesh) {
+          console.warn('[GILLA] Imported avatar has no skinned mesh; using the procedural fallback.');
+          return false;
+        }
+
+        const byName = new Map(skinnedMesh.skeleton.bones.map((bone) => [bone.name, bone]));
+        const makeChain = (names) => names.map((name) => byName.get(name));
+        const right = makeChain([
+          'Bone.002_03_12_13_18', 'Bone.003_04_13_14_19',
+          'Bone.004_05_14_15_20', 'Bone.005_06_15_16_21',
+          'Bone.006_07_16_17_22'
+        ]);
+        const left = makeChain([
+          'Bone.016_018_33_34_39', 'Bone.017_019_34_35_40',
+          'Bone.018_020_35_36_41', 'Bone.019_021_36_37_42',
+          'Bone.022_022_37_38_43'
+        ]);
+        const neck = byName.get('Bone.034_034_54_55_60');
+        const head = byName.get('Bone.035_035_55_56_61');
+        if (right.some((bone) => !bone) || left.some((bone) => !bone) || !neck || !head) {
+          console.warn('[GILLA] Imported avatar bone map did not match the expected rig.');
+          return false;
+        }
+
+        importedAvatarRoot.updateMatrixWorld(true);
+        const driven = [...right, ...left, neck, head];
+        const base = new Map(driven.map((bone) => [bone, bone.quaternion.clone()]));
+        const bindHeadWorld = head.getWorldQuaternion(new THREE.Quaternion());
+        const bindPalmWorld = new Map([
+          ['left', left[4].getWorldQuaternion(new THREE.Quaternion())],
+          ['right', right[4].getWorldQuaternion(new THREE.Quaternion())]
+        ]);
+        const chainLengths = {};
+        [['left', left], ['right', right]].forEach(([key, chain]) => {
+          const shoulder = chain[0].getWorldPosition(new THREE.Vector3());
+          const elbow = chain[2].getWorldPosition(new THREE.Vector3());
+          const palm = chain[4].getWorldPosition(new THREE.Vector3());
+          chainLengths[key] = {
+            upper: shoulder.distanceTo(elbow),
+            lower: elbow.distanceTo(palm)
+          };
+        });
+
+        importedAvatarRig = { left, right, neck, head, base, bindHeadWorld, bindPalmWorld, chainLengths };
+        return true;
+      }
+
+      function aimImportedBone(bone, child, targetWorld) {
+        importedAvatarRoot.updateMatrixWorld(true);
+        bone.getWorldPosition(_rigA);
+        child.getWorldPosition(_rigB);
+        _rigDir.subVectors(_rigB, _rigA);
+        const currentLength = _rigDir.length();
+        _rigDir.subVectors(targetWorld, _rigA);
+        if (currentLength < 1e-5 || _rigDir.lengthSq() < 1e-8) return;
+        _rigDir.normalize();
+        child.getWorldPosition(_rigB);
+        _rigB.sub(_rigA).normalize();
+        _rigDeltaQ.setFromUnitVectors(_rigB, _rigDir);
+        if (bone.parent) bone.parent.getWorldQuaternion(_rigParentQ);
+        else _rigParentQ.identity();
+        _rigInverseQ.copy(_rigParentQ).invert();
+        _rigInverseQ.multiply(_rigDeltaQ).multiply(_rigParentQ);
+        bone.quaternion.copy(_rigInverseQ).multiply(importedAvatarRig.base.get(bone));
+        importedAvatarRoot.updateMatrixWorld(true);
+      }
+
+      function rotateImportedBoneToWorld(bone, baseWorldQ, desiredWorldQ) {
+        if (bone.parent) bone.parent.getWorldQuaternion(_rigParentQ);
+        else _rigParentQ.identity();
+        _rigDeltaQ.copy(desiredWorldQ).multiply(_rigInverseQ.copy(baseWorldQ).invert());
+        _rigInverseQ.copy(_rigParentQ).invert().multiply(_rigDeltaQ).multiply(_rigParentQ);
+        bone.quaternion.copy(_rigInverseQ).multiply(importedAvatarRig.base.get(bone));
+      }
+
+      function updateImportedAvatarRig(xr) {
+        if (!importedAvatarRig || !importedAvatarReady) return;
+        const rig = importedAvatarRig;
+        rig.base.forEach((q, bone) => bone.quaternion.copy(q));
+        importedAvatarRoot.updateMatrixWorld(true);
+
+        // The headset/camera is the authoritative head target.
+        const headBindWorld = rig.bindHeadWorld;
+        camera.getWorldQuaternion(_rigDesiredQ);
+        rotateImportedBoneToWorld(rig.head, headBindWorld, _rigDesiredQ);
+        importedAvatarRoot.updateMatrixWorld(true);
+
+        [['left', rig.left, -1], ['right', rig.right, 1]].forEach(([key, chain, side]) => {
+          const hand = hands[key];
+          const target = hand.clampedWorld;
+          const shoulder = chain[0].getWorldPosition(_rigA);
+          const upperLength = rig.chainLengths[key].upper;
+          const lowerLength = rig.chainLengths[key].lower;
+          _rigDir.subVectors(target, shoulder);
+          const rawDistance = _rigDir.length();
+          if (rawDistance < 1e-5) return;
+          _rigDir.divideScalar(rawDistance);
+          const minDistance = Math.abs(upperLength - lowerLength) + 0.001;
+          const maxDistance = Math.max(minDistance + 0.001, upperLength + lowerLength - 0.001);
+          const distance = THREE.MathUtils.clamp(rawDistance, minDistance, maxDistance);
+          _rigElbow.copy(shoulder).addScaledVector(_rigDir, distance * 0.5);
+          const along = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2 * distance);
+          const height = Math.sqrt(Math.max(upperLength * upperLength - along * along, 0));
+          _rigPerp.set(side * 0.7, -0.5, 0.55).applyAxisAngle(Y_AXIS, gorillaAvatar.rotation.y);
+          _rigPerp.addScaledVector(_rigDir, -_rigPerp.dot(_rigDir));
+          if (_rigPerp.lengthSq() < 1e-5) _rigPerp.set(0, 0, 1).cross(_rigDir);
+          _rigPerp.normalize();
+          _rigElbow.copy(shoulder).addScaledVector(_rigDir, along).addScaledVector(_rigPerp, height);
+
+          // Two upper-arm joints aim at the solved elbow; two forearm joints aim at the hand.
+          aimImportedBone(chain[0], chain[1], _rigElbow);
+          aimImportedBone(chain[1], chain[2], _rigElbow);
+          aimImportedBone(chain[2], chain[3], target);
+          aimImportedBone(chain[3], chain[4], target);
+
+          // Controller orientation drives the palm in VR. Desktop keeps the model's natural hand pose.
+          if (xr && hand.xrController && hand.xrController.visible) {
+            hand.xrController.getWorldQuaternion(_rigDesiredQ);
+            rotateImportedBoneToWorld(chain[4], rig.bindPalmWorld.get(key), _rigDesiredQ);
+          }
+        });
+        importedAvatarRoot.updateMatrixWorld(true);
+      }
+
       function loadImportedAvatar() {
         if (!window.GLTFLoader) {
           window.addEventListener('gilla-gltf-loader-ready', loadImportedAvatar, { once: true });
@@ -1026,9 +1162,9 @@
               }
             });
 
-            // This Sketchfab export is X-up: its longest dimension is local X,
-            // not Y. Rotate X into the game's Y-up axis before measuring it.
-            importedAvatarRoot.rotation.z = Math.PI / 2;
+            // Keep the GLB scene's own coordinate transforms. Adding another quarter-turn
+            // here double-rotates the exported armature and puts the avatar on its side.
+            importedAvatarRoot.rotation.set(0, 0, 0);
             importedAvatarRoot.add(model);
             importedAvatarRoot.updateMatrixWorld(true);
 
@@ -1055,6 +1191,12 @@
               hatAnchor.position.set(0, 1.48, 0);
               visorAnchor.position.set(0, 1.29, -0.19);
 
+              const hasTrackedRig = setupImportedAvatarRig(model);
+              if (!hasTrackedRig) {
+                importedAvatarRoot.remove(model);
+                importedAvatarRoot.visible = false;
+                return;
+              }
               hideProceduralBodyForImportedModel();
               [leftArm, rightArm].forEach((arm) => {
                 arm.upper.visible = false;
@@ -2008,7 +2150,8 @@
           btn.wasTouched = touched;
         }
 
-        updateArmsVisuals();
+        if (importedAvatarReady && importedAvatarRig) updateImportedAvatarRig(xr);
+        else updateArmsVisuals();
 
         // Update Loot Items & Recycler Deposit
         const recyclerPos = new THREE.Vector3(5.5, 1.28, -1.2);
